@@ -1,14 +1,15 @@
 ---
 interface Props {
   id: string;
+  expanded?: boolean;
   title: string;
   heading: 'h2' | 'h3';
 }
-const {id, title, heading: Heading} = Astro.props;
+const {id, title, heading: Heading, expanded = false} = Astro.props;
 ---
 <Heading id={id + '-title'} class="fold-heading">
   <span>{title}</span>
-  <button type="button" aria-expanded="false" aria-controls={id + '-content'}>
+  <button type="button" aria-expanded={String(expanded)} aria-controls={id + '-content'}>
     {title}
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
       <path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />

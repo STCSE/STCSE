@@ -1,7 +1,8 @@
 ---
 import {page} from '../data/guide';
 import {sectionNames} from '../data/layout.mjs';
-const {home=false,calendar=false} = Astro.props;
+interface Props { home?: boolean; calendar?: {visibility: string} }
+const {home=false, calendar} = Astro.props;
 const sections = [
   {id:'events', title:sectionNames.events, icon:'M7 14 4 21l4-1.6m2.5-1L17 16l-9-9-2 5 M11 5l1-3 M16 8l5-5 M18 12l4-1 M7 11l5 5 M17 2v1 M22 6v1'},
   {id:'life', title:sectionNames.life, icon:'M2 9l10-5 10 5-10 5L2 9z M6 11v6q6 5 12 0v-6 M22 9v7'},
@@ -12,7 +13,9 @@ if (calendar) sections.unshift({id:'calendar', title:'학사 일정', icon:'M5 5
 ---
 <nav class={home?'shortcuts':'filters'} aria-label={home?'주제별 바로가기':'주제별 보기'}>
   {!home && <a href="#all" id="all" aria-current="true">전체</a>}
-  {sections.map(({id,title,icon}) => <a href={(home && id!=='calendar'?page('guide/'):'')+'#'+id} id={home?undefined:id}>
+  {sections.map(({id,title,icon}) => <a
+    class={id === 'calendar' ? calendar?.visibility : undefined}
+    href={(home && id!=='calendar'?page('guide/'):'')+'#'+id} id={home?undefined:id}>
     {home && <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d={icon}/></svg>}
     {title}
   </a>)}

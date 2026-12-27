@@ -85,11 +85,14 @@ body:has(dialog[open]) { overflow: hidden; }
 .greeting p + p { margin-top: 15px; }
 .greeting strong { color: var(--accent); font-weight: 720; }
 .greeting p:last-child:not(:first-of-type) { font-size: .91rem; color: var(--subtle); }
-@media (min-width: 941px) {
-  /* Balance the short greeting against the full-width links only in the original three-column row. */
-  .intro-row { --school-offset: clamp(0px, 40% - 6rem, 3rem); }
-  .intro-row .school { position: relative; right: var(--school-offset); }
-  .intro-row .greeting { padding-right: max(0px, var(--school-offset) + 1.5rem - var(--gap)); }
+@media (width > 670px) {
+  [data-section=home] .mobile-only { display: none; }
+  .shortcuts .mobile-only + a::before { display: none; }
+  [data-section=home] .home-grid { reading-flow: grid-rows; }
+  [data-section=home] .widget { order: var(--desktop-order); }
+  .greeting h2 { font-size: clamp(1.65rem, 2.25vw, 2rem); }
+  .greeting p { font-size: clamp(1.08rem, 1.5vw, 1.22rem); line-height: 1.58; }
+  .greeting p:last-child:not(:first-of-type) { font-size: 1rem; }
 }
 .link-list, .tiles, .admin-list { list-style: none; padding: 0; }
 .link-list a, .pending, .tile { min-height: 46px; font-size: 1rem; font-weight: 555; padding-block: 10px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
@@ -130,7 +133,9 @@ body:has(dialog[open]) { overflow: hidden; }
   .tiles { grid-template-columns: minmax(0,1fr); }
   .tile { min-height: 49px; }
 }
-@media (min-width: 671px) and (max-width: 940px) {
+@media (width > 670px) and (max-width: 940px) {
+  /* Keep both link lists together below the greeting on tablets. */
+  [data-section=home] .intro-row .widget:has(.greeting) { order: -1; }
   .widget:is(.third,.quarter) { grid-column: span 6; }
   .widget:has(.greeting) { grid-column: 1/-1; }
   .greeting p { max-width: none; }
@@ -141,6 +146,7 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 670px) {
   :root { --gutter: clamp(16px,5vw,26px); }
   main { padding-bottom: 48px; }
+  [data-section=home] .desktop-only { display: none; }
   .home-grid { grid-template-columns: minmax(0,1fr); gap: 36px 0; margin-top: 32px; }
   .widget { grid-column: 1/-1; }
   .home-grid:not(.collection) { row-gap: 0; }

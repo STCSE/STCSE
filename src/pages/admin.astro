@@ -7,7 +7,7 @@ const repository = process.env.PAGES_REPOSITORY ?? 'STCSE/STCSE';
   <header class="page-intro">
     <a class="back" href={page()}>← 가이드북 홈</a>
     <h1>레이아웃 관리</h1>
-    <p>홈 위젯의 순서, 너비, 표시 여부를 바꿔요. 안내문과 링크는 노션에서 수정해요.</p>
+    <p>PC와 모바일의 홈 화면을 따로 설정해요. 안내문과 링크는 노션에서 수정해요.</p>
   </header>
   <div id="admin" data-repository={repository}>
     <section class="admin-panel" id="login">
@@ -35,10 +35,15 @@ const repository = process.env.PAGES_REPOSITORY ?? 'STCSE/STCSE';
         <button class="button quiet" id="logout" type="button">로그아웃</button>
       </div>
       <form id="layout-form">
+        <div class="device-switch" role="group" aria-label="편집할 화면">
+          <button type="button" data-device="desktop" aria-pressed="true">PC</button>
+          <button type="button" data-device="mobile" aria-pressed="false">모바일</button>
+        </div>
+        <p id="device-guide"></p>
         <ul class="admin-list" id="widget-list" aria-label="위젯 순서"></ul>
-        <h3>배치 미리보기</h3>
+        <h3 id="preview-title">PC 배치 미리보기</h3>
         <div class="admin-preview" id="layout-preview"></div>
-        <p>저장하면 GitHub Actions가 변경된 배치를 배포해요.</p>
+        <p>화면을 바꿔도 편집 내용은 유지돼요. 저장하면 두 화면의 변경 사항을 함께 배포해요.</p>
         <button class="button primary" type="submit">레이아웃 저장</button>
       </form>
     </section>

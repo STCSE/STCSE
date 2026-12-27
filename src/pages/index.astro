@@ -7,13 +7,12 @@ import Gallery from '../components/Gallery.astro';
 import {guide, page} from '../data/guide';
 import {photoUrl} from '../data/photo';
 import layout from '../data/layout.json';
-import {groups,validateLayout} from '../data/layout.mjs';
+import {groups, homeWidgets, validateLayout} from '../data/layout.mjs';
 
-const widgets = validateLayout(layout).filter(widget =>
-  widget.visible && (widget.id !== 'history' || guide.credit)
-);
-const introRow = ['welcome', 'school', 'council'].every((id, i) =>
-  widgets[i]?.id === id && widgets[i].width === 'third'
+const widgets = homeWidgets(validateLayout(layout), guide.credit);
+const calendar = widgets.find(widget => widget.id === 'calendar');
+const introRow = ['council', 'welcome', 'school'].every((id, index) =>
+  widgets.some(widget => widget.order === index && widget.id === id && widget.width === 'third')
 );
 const {title,body} = guide.welcome;
 const {registration} = guide;
@@ -37,10 +36,11 @@ const {registration} = guide;
     </div>
     <small class="cover-credit">@STCSE_복지부</small>
   </section>
-  <Topics home calendar={widgets.some(widget => widget.id === 'calendar')} />
+  <Topics home calendar={calendar} />
   <div class:list={['home-grid', {'intro-row': introRow}]}>
-    {widgets.map(({id, width}) => (
-      <div class:list={['widget', width]}>
+    {widgets.map(({id, width, order, visibility, expanded}) => (
+      <div class:list={['widget', width, visibility]}
+        style={{'--desktop-order': order}}>
         {id === 'welcome' && <section class="greeting">
           <h2>학생회 인사말</h2>
           {body.split(/\n\s*\n/).map(paragraph=><p>
@@ -55,8 +55,8 @@ const {registration} = guide;
             <span class="arrow" aria-hidden="true"></span>
           </a>
         )}
-        {(id === 'school' || id === 'council') && <LinkCard group={id} />}
-        {id === 'calendar' && <Calendar />}
+        {(id === 'school' || id === 'council') && <LinkCard group={id} expanded={expanded} />}
+        {id === 'calendar' && <Calendar expanded={expanded} />}
         {Object.hasOwn(groups,id) && <Gallery group={id as keyof typeof groups} />}
         {id === 'history' && <p class="guide-credit">{
           guide.credit.split(/(\S+_)(?=\s)/).map((part, i) => i % 2 ? <span>{part}</span> : part)

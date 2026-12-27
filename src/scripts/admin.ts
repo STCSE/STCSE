@@ -1,7 +1,9 @@
-import { validateLayout, widgets } from '../data/layout.mjs';
+import { folds, validateLayout, widgets } from '../data/layout.mjs';
 
 type WidgetId = keyof typeof widgets;
-type Layout = {id: WidgetId; width: 'quarter' | 'third' | 'half' | 'full'; visible: boolean}[];
+type Device = 'desktop' | 'mobile';
+type Widget = {id: WidgetId; visible: boolean; width?: 'quarter' | 'third' | 'half' | 'full'; expanded?: boolean};
+type Layouts = Record<Device, Widget[]>;
 type FileData = {content: string; sha: string};
 type Repository = {default_branch: string; permissions?: {push?: boolean}};
 
@@ -20,8 +22,12 @@ const accountLabel = document.querySelector<HTMLElement>('#account')!;
 const repoPath = '/repos/' + repository.split('/').map(encodeURIComponent).join('/');
 const layoutPath = repoPath + '/contents/src/data/layout.json';
 
+const devices = layoutForm.querySelectorAll<HTMLButtonElement>('[data-device]');
+const deviceGuide = document.querySelector<HTMLElement>('#device-guide')!;
+const previewTitle = document.querySelector<HTMLElement>('#preview-title')!;
 let session: {token: string; branch: string; sha: string} | undefined;
-let layout: Layout = [];
+let layouts: Layouts = {desktop: [], mobile: []};
+let device: Device = 'desktop';
 let saving = false;
 
 function tell(message: string, error = false) {
@@ -57,15 +63,32 @@ async function github<T>(path: string, token: string, body?: object): Promise<T>
 }
 
 function renderPreview() {
-  preview.replaceChildren(...layout.filter(widget => widget.visible).map(widget => {
+  preview.replaceChildren(...layouts[device].filter(widget => widget.visible).map(widget => {
     const tile = document.createElement('span');
-    tile.className = widget.width;
+    tile.className = widget.width ?? 'full';
     tile.textContent = widgets[widget.id];
+    if (widget.expanded !== undefined) {
+      const hint = document.createElement('small');
+      hint.textContent = (widget.id === 'calendar' ? '중요 일정 ' : '') + (widget.expanded ? '펼침' : '접힘');
+      tile.append(hint);
+    }
     return tile;
   }));
 }
 
 function renderList(focusIndex?: number, focusDirection?: string) {
+  const layout = layouts[device];
+  const screen = device === 'desktop' ? 'PC' : '모바일';
+  for (const button of devices) {
+    button.disabled = saving;
+    button.setAttribute('aria-pressed', String(button.dataset.device === device));
+  }
+  deviceGuide.textContent = device === 'desktop'
+    ? '화살표로 순서를 바꾸고 각 위젯의 너비와 표시 여부를 정해요.'
+    : '모바일은 한 열로 보여요. 순서와 표시 여부를 바꾸고, 링크 목록과 중요 일정을 처음에 접을지 펼칠지 정해요.';
+  preview.dataset.device = device;
+  previewTitle.textContent = screen + ' 배치 미리보기';
+  list.setAttribute('aria-label', screen + ' 위젯 순서');
   list.replaceChildren();
   layout.forEach((widget, index) => {
     const row = document.createElement('li');
@@ -90,19 +113,36 @@ function renderList(focusIndex?: number, focusDirection?: string) {
       if (focusIndex === index && focusDirection === label && !move.disabled) queueMicrotask(() => move.focus());
     }
 
-    const size = document.createElement('select');
-    size.setAttribute('aria-label', name.textContent + ' 너비');
-    size.add(new Option('전체 너비', 'full'));
-    size.add(new Option('절반 너비', 'half'));
-    size.add(new Option('1/3 너비', 'third'));
-    size.add(new Option('1/4 너비', 'quarter'));
-    size.value = widget.width;
-    size.disabled = saving;
-    size.addEventListener('change', () => {
-      widget.width = size.value as Layout[number]['width'];
-      renderPreview();
-    });
-    row.append(size);
+    const options = document.createElement('div');
+    if (widget.width) {
+      const size = document.createElement('select');
+      size.setAttribute('aria-label', name.textContent + ' 너비');
+      size.add(new Option('전체 너비', 'full'));
+      size.add(new Option('절반 너비', 'half'));
+      size.add(new Option('1/3 너비', 'third'));
+      size.add(new Option('1/4 너비', 'quarter'));
+      size.value = widget.width;
+      size.disabled = saving;
+      size.addEventListener('change', () => {
+        widget.width = size.value as Widget['width'];
+        renderPreview();
+      });
+      options.append(size);
+    } else if (widget.expanded !== undefined) {
+      const fold = document.createElement('select');
+      fold.setAttribute('aria-label', folds[widget.id as keyof typeof folds] + ' 기본 상태');
+      const prefix = widget.id === 'calendar' ? '중요 일정 ' : '';
+      fold.add(new Option(prefix + '접힘', 'false'));
+      fold.add(new Option(prefix + '펼침', 'true'));
+      fold.value = String(widget.expanded);
+      fold.disabled = saving;
+      fold.addEventListener('change', () => {
+        widget.expanded = fold.value === 'true';
+        renderPreview();
+      });
+      options.append(fold);
+    }
+    row.append(options);
 
     const label = document.createElement('label');
     const visible = document.createElement('input');
@@ -126,9 +166,17 @@ function renderList(focusIndex?: number, focusDirection?: string) {
   renderPreview();
 }
 
+for (const button of devices) {
+  button.addEventListener('click', () => {
+    if (saving || device === button.dataset.device) return;
+    device = button.dataset.device as Device;
+    renderList();
+  });
+}
+
 function closeSession() {
   session = undefined;
-  layout = [];
+  layouts = {desktop: [], mobile: []};
   list.replaceChildren();
   preview.replaceChildren();
   editor.hidden = true;
@@ -162,7 +210,8 @@ loginForm.addEventListener('submit', async event => {
     if (!repo.permissions?.push) throw new Error('이 저장소에 쓰기 권한이 있는 계정으로 로그인해 주세요.');
     const file = await github<FileData>(layoutPath + '?ref=' + encodeURIComponent(repo.default_branch), candidate);
     const raw = new TextDecoder().decode(Uint8Array.from(atob(file.content), char => char.charCodeAt(0)));
-    layout = validateLayout(JSON.parse(raw)) as Layout;
+    layouts = validateLayout(JSON.parse(raw)) as Layouts;
+    device = matchMedia('(max-width: 670px)').matches ? 'mobile' : 'desktop';
     session = {token: candidate, branch: repo.default_branch, sha: file.sha};
     accountLabel.textContent = '@' + user.login;
     renderList();
@@ -194,7 +243,7 @@ layoutForm.addEventListener('submit', async event => {
   renderList();
   tell('위젯 배치를 저장하는 중이에요.');
   try {
-    const json = JSON.stringify(validateLayout(layout), null, 2) + '\n';
+    const json = JSON.stringify(validateLayout(layouts), null, 2) + '\n';
     const content = btoa(Array.from(new TextEncoder().encode(json), byte => String.fromCharCode(byte)).join(''));
     const result = await github<{content: {sha: string}}>(layoutPath, current.token, {
       message: 'Update guidebook widget layout',

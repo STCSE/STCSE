@@ -1,12 +1,12 @@
 ---
 import {guide, linkProps} from '../data/guide';
 import MobileFold from './MobileFold.astro';
-interface Props { group: 'school' | 'council' }
+interface Props { group: 'school' | 'council'; expanded?: boolean }
 const {group} = Astro.props;
 const {title, links} = guide[group];
 ---
 <section class:list={['directory',group]} id={group} aria-labelledby={group + '-title'}>
-  <MobileFold id={group} title={title} heading="h2">
+  <MobileFold expanded={Astro.props.expanded} id={group} title={title} heading="h2">
     {links.length ? <ul class="link-list">
       {links.map(({label, url}) => <li>
         {url ? <a {...linkProps(url)}>{label}<span class="arrow external" aria-hidden="true"></span></a>

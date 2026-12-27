@@ -162,6 +162,9 @@
 .admin-panel .field { display: grid; gap: 8px; font-weight: 690; margin-block: 24px 18px; }
 .field input, .admin-row select { min-width: 0; min-height: 44px; background: white; border: 1px solid #a5a4a5; border-radius: var(--control); padding: 9px 12px; font-weight: 500; }
 #login .quiet { margin-left: 16px; }
+.device-switch { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--wash); }
+.device-switch button { min-width: 100px; min-height: 44px; border-radius: 9px; font-weight: 670; }
+.device-switch [aria-pressed=true] { background: var(--accent); color: white; }
 .admin-list { border-top: 1px solid var(--line); margin-bottom: 32px; }
 .admin-row { display: grid; grid-template-columns: minmax(0,1fr) 44px 44px auto auto; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); padding: 10px 0; }
 .admin-row .button { font-size: 1.3rem; }
@@ -170,6 +173,9 @@
 .admin-row input { accent-color: var(--accent); width: 18px; height: 18px; }
 .admin-preview { margin-top: 14px; gap: 4px; }
 .admin-preview span { background: var(--wash); padding: 12px; font-weight: 620; font-size: .94rem; }
+.admin-preview[data-device=mobile] { max-width: 390px; }
+.admin-preview[data-device=mobile] span { display: flex; justify-content: space-between; gap: 8px; }
+.admin-preview small { color: var(--subtle); font-weight: 520; flex: none; }
 .admin-preview:empty::before { content: '표시할 홈 위젯이 없어요.'; grid-column: 1/-1; color: var(--subtle); }
 #status:not(:empty) { display: block; padding: 14px 18px; background: var(--wash); margin-top: 20px; }
 #status[data-error=true] { color: #a32416; background: #fff2f0; border-left: 3px solid currentColor; }
