@@ -1,0 +1,121 @@
+---
+import {dates as archiveDates} from '../data/guide';
+import MobileFold from './MobileFold.astro';
+const year = 2027;
+const months = Array.from({length: 12}, (_, i) => year + '-' + String(i + 1).padStart(2, '0'));
+const dates = archiveDates.filter(d => d.start.startsWith(year + '-'));
+// Keep the shortlist focused on new students, including any later exam and vacation announcements.
+const featured = dates.filter(d => /신입생|신·편입생|입학식|[개종]강(?!파티)|중간고사|기말고사|방학 시작/.test(d.title));
+const format = (value:string) => value.slice(5).replace('-','.');
+---
+<section class="calendar" id="calendar">
+  <div class="calendar-heading"><h2>일정 한 눈에 보기</h2>
+    <div class="view-switch">
+      <button type="button" data-view="month" aria-pressed="true">달력</button>
+      <button type="button" data-view="all" aria-pressed="false">전체 일정</button>
+    </div>
+  </div>
+  <div class="calendar-inner">
+    <div class="dates">
+      <h3>컴퓨터공학과 & 학사 일정</h3>
+      <div class="month-controls" hidden>
+        <button aria-label="이전 달" type="button">‹</button>
+        <select aria-label="일정 월 선택">
+          {months.map(m=><option value={m} selected={m===months[1]}>{m.slice(0,4)}년 {Number(m.slice(5))}월</option>)}
+        </select>
+        <button aria-label="다음 달" type="button">›</button>
+      </div>
+      <div id="month-grid" aria-live="polite" hidden></div>
+      <div class="date-list">
+        <p class="month-empty" role="status" hidden={dates.length > 0}>{year}년에 등록된 일정이 없어요.</p>
+        {dates.map(d=><div class="entry" id={'date-'+d.id} data-start={d.start} data-end={d.end}>
+          <time datetime={d.start}>{d.start.replaceAll('-','.')}{d.start!==d.end?' ~ '+format(d.end):''}</time>
+          <strong>{d.title}</strong><small>{d.tags.map(tag=>tag.replace(/^[^가-힣A-Za-z0-9]+/u,'')).join(' · ')}</small>
+        </div>)}
+      </div>
+    </div>
+    <aside class="highlight" hidden={!featured.length}>
+      <MobileFold id="highlight" title={year + '년 중요 일정'} heading="h3">
+        {featured.map(d=><a href={'#date-'+d.id}>
+          <strong>{format(d.start)}{d.end!==d.start?' ~ '+format(d.end):''}</strong>
+          <span>{d.title.replace(/^\d{4}학년도 | \(\d{4}학년도 [12]학기\)$/g, '')}</span>
+        </a>)}
+      </MobileFold>
+    </aside>
+  </div>
+</section>
+<script>
+  const calendar = document.querySelector<HTMLElement>('#calendar');
+  if (calendar) {
+    const controls = calendar.querySelector<HTMLElement>('.month-controls')!;
+    const select = controls.querySelector('select')!;
+    const currentMonth = new Intl.DateTimeFormat('sv-SE', {year:'numeric', month:'2-digit', timeZone:'Asia/Seoul'}).format(new Date());
+    if ([...select.options].some(option => option.value === currentMonth)) select.value = currentMonth;
+    const empty = calendar.querySelector<HTMLElement>('.month-empty')!;
+    const list = calendar.querySelector<HTMLElement>('.date-list')!;
+    const [prev,next] = controls.querySelectorAll('button');
+    const grid = calendar.querySelector<HTMLElement>('#month-grid')!;
+    const entries = [...calendar.querySelectorAll<HTMLElement>('.entry')];
+    const buttons = calendar.querySelectorAll<HTMLButtonElement>('[data-view]');
+    const includesDay = (el: HTMLElement, day: string) => el.dataset.start! <= day && el.dataset.end! >= day;
+    function render(showAll = false) {
+      for (const button of buttons) button.setAttribute('aria-pressed',String((button.dataset.view==='all')===showAll));
+      controls.hidden = grid.hidden = showAll;
+      prev.disabled = select.selectedIndex <= 0;
+      next.disabled = select.selectedIndex === select.length-1;
+      const month = select.value;
+      for (const el of entries) {
+        el.hidden = !showAll && (el.dataset.start!.slice(0,7)>month || el.dataset.end!.slice(0,7)<month);
+      }
+      empty.hidden = entries.some(el => !el.hidden);
+      const period = showAll ? month.slice(0,4)+'년' : select.selectedOptions[0].text;
+      empty.textContent = period+'에 등록된 일정이 없어요.';
+      list.scrollTop = 0;
+      if(showAll) return;
+      const [year,m] = month.split('-').map(Number);
+      grid.replaceChildren();
+      for (const day of '월화수목금토일') {
+        const label = document.createElement('span');
+        label.textContent=day;
+        grid.append(label);
+      }
+      const offset = (new Date(year,m-1,1).getDay()+6)%7;
+      for(let i=1;i<=new Date(year,m,0).getDate();i++){
+        const key=month+'-'+String(i).padStart(2,'0');
+        const events=entries.filter(entry=>includesDay(entry,key));
+        const cell=document.createElement(events.length?'a':'span');
+        if(i===1) cell.style.gridColumnStart=String(offset+1);
+        cell.textContent=String(i);
+        if(cell instanceof HTMLAnchorElement){
+          cell.href='#'+events[0].id;
+          cell.title=events.map(e=>e.querySelector('strong')!.textContent).join(', ');
+          cell.setAttribute('aria-label',key+' '+cell.title);
+        }
+        grid.append(cell);
+      }
+    }
+    select.onchange=()=>render();
+    prev.onclick=()=>{select.selectedIndex--;render()};
+    next.onclick=()=>{select.selectedIndex++;render()};
+    buttons.forEach(btn=>btn.onclick=()=>render(btn.dataset.view==='all'));
+    function reveal() {
+      const target = entries.find(e=>'#'+e.id===location.hash);
+      if(target) {
+        if(target.hidden) {
+          select.value = target.dataset.start!.slice(0,7);
+          render();
+        }
+        target.scrollIntoView({block:'center'});
+      }
+    }
+    // Clicking the same date after changing months doesn't trigger hashchange.
+    calendar.querySelectorAll<HTMLAnchorElement>('.highlight a').forEach(link => {
+      link.addEventListener('click', () => {
+        if (link.hash === location.hash) requestAnimationFrame(reveal);
+      });
+    });
+    window.addEventListener('hashchange',reveal);
+    render();
+    reveal();
+  }
+</script>

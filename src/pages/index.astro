@@ -1,0 +1,70 @@
+---
+import Site from '../layouts/Site.astro';
+import Topics from '../components/Topics.astro';
+import LinkCard from '../components/LinkCard.astro';
+import Calendar from '../components/Calendar.astro';
+import Gallery from '../components/Gallery.astro';
+import {guide, page} from '../data/guide';
+import {photoUrl} from '../data/photo';
+import layout from '../data/layout.json';
+import {groups,validateLayout} from '../data/layout.mjs';
+
+const widgets = validateLayout(layout).filter(widget =>
+  widget.visible && (widget.id !== 'history' || guide.credit)
+);
+const introRow = ['welcome', 'school', 'council'].every((id, i) =>
+  widgets[i]?.id === id && widgets[i].width === 'third'
+);
+const {title,body} = guide.welcome;
+const {registration} = guide;
+---
+<Site title={title} active="home">
+  <section class="cover">
+    <div class="cover-copy">
+      <h1>{title.replace('컴공 신입생','컴공\n신입생')}</h1>
+      <p>서울과학기술대학교 컴퓨터공학과 제43대 학생회 SLASH</p>
+      <div class="actions">
+        <a class="button primary" href={page('registration/')}>수강신청 안내<span class="arrow" aria-hidden="true"></span></a>
+        <a class="button quiet" href={page('guide/#tips')}>선배의 꿀팁<span class="arrow" aria-hidden="true"></span></a>
+      </div>
+    </div>
+    <div class="cover-scene">
+      <picture>
+        <source media="(max-width: 670px)" srcset={photoUrl('boongeobang-mobile.webp')} />
+        <img src={photoUrl('boongeobang.webp')} width="1600" height="1066" alt="서울과학기술대학교 붕어방 산책로와 분수" fetchpriority="high" />
+      </picture>
+      <canvas aria-hidden="true" width="620" height="280"></canvas>
+    </div>
+    <small class="cover-credit">@STCSE_복지부</small>
+  </section>
+  <Topics home calendar={widgets.some(widget => widget.id === 'calendar')} />
+  <div class:list={['home-grid', {'intro-row': introRow}]}>
+    {widgets.map(({id, width}) => (
+      <div class:list={['widget', width]}>
+        {id === 'welcome' && <section class="greeting">
+          <h2>학생회 인사말</h2>
+          {body.split(/\n\s*\n/).map(paragraph=><p>
+            {paragraph.replace(/ (\p{Extended_Pictographic})/gu, '\u00a0$1').split(/(신입생 가이드북)/).map((s,i)=>i%2?<strong>{s}</strong>:s)}
+          </p>)}
+        </section>}
+        {id === 'registration' && (
+          <a class="schedule" href={page('registration/')}>
+            <h2>{registration.title}</h2>
+            <p>{registration.scheduleNote}</p>
+            <strong>{registration.schedule}</strong>
+            <span class="arrow" aria-hidden="true"></span>
+          </a>
+        )}
+        {(id === 'school' || id === 'council') && <LinkCard group={id} />}
+        {id === 'calendar' && <Calendar />}
+        {Object.hasOwn(groups,id) && <Gallery group={id as keyof typeof groups} />}
+        {id === 'history' && <p class="guide-credit">{
+          guide.credit.split(/(\S+_)(?=\s)/).map((part, i) => i % 2 ? <span>{part}</span> : part)
+        }</p>}
+      </div>
+    ))}
+  </div>
+</Site>
+<script>
+  import '../scripts/fountains';
+</script>

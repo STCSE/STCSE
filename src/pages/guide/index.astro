@@ -1,0 +1,17 @@
+---
+import Site from '../../layouts/Site.astro';
+import Topics from '../../components/Topics.astro';
+import Gallery from '../../components/Gallery.astro';
+import {groups} from '../../data/layout.mjs';
+import {items} from '../../data/guide';
+---
+<Site title="가이드북 전체 보기" active="guide">
+  <header class="guide-intro">
+    <h1>전체 가이드</h1>
+    <p>학생회 행사부터 선배들의 꿀팁까지, {items.length}편의 학교생활 안내</p>
+  </header>
+  <Topics />
+  <div class="home-grid collection">
+    {Object.keys(groups).map(group => <div class="widget half"><Gallery onIndex group={group as keyof typeof groups}/></div>)}
+  </div>
+</Site>

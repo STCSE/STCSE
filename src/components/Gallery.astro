@@ -1,0 +1,27 @@
+---
+import {groups} from '../data/layout.mjs';
+import {articleUrl, items} from '../data/guide';
+import {photoUrl} from '../data/photo';
+interface Props {group: keyof typeof groups; onIndex?:boolean}
+const {group} = Astro.props;
+const descriptions = {
+  events: '2026 서울과기대 어의대동제 FLIGHT 무대와 관객들',
+  life: '가을 단풍이 물든 서울과기대 붕어방',
+  tips: '제1학생회관 카페 주문대',
+  clubs: '미래관 테라스에서 간식을 나누는 컴퓨터공학과 EC 동아리 회원들',
+};
+const articles = items.filter(item => item.group === group);
+---
+<section class:list={['gallery',group]} id={Astro.props.onIndex?undefined:group}>
+  <img class="chapter-art" src={photoUrl('chapters/'+group+'.webp')} alt={descriptions[group]} loading="lazy" />
+  <h2>{groups[group]} <small>{articles.length}편</small></h2>
+  {articles.length ? (
+    <ul class="tiles">
+      {articles.map(item => <li>
+        <a class="tile" href={articleUrl(item.slug)}>
+          {item.title}<span class="arrow" aria-hidden="true"></span>
+        </a>
+      </li>)}
+    </ul>
+  ) : <p class="empty">등록된 글이 없어요.</p>}
+</section>
