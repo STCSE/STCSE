@@ -10,7 +10,11 @@ const {article} = Astro.props;
 const {html, headings, headingCount} = renderArticle(article);
 const registration = article.slug === 'registration';
 // The edition identifies the guide, while past events and notices keep their actual dates.
-const updatedFor2027 = ['orientation', 'party', 'mt', 'festival', 'cse-night', 'classrooms', 'meals', 'information', 'cafes'].includes(article.slug);
+const updatedFor2027 = [
+  'orientation', 'party', 'mt', 'festival', 'cse-night', 'snacks', 'classrooms', 'rental',
+  'classes', 'scholarships', 'campus', 'housing', 'meals', 'clubs',
+  'study-spots', 'withdrawal', 'services', 'information', 'cafes',
+].includes(article.slug);
 const group = article.group as keyof typeof groups;
 const section = sectionNames[group];
 const siblings = items.filter(item=>item.group === group);
