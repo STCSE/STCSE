@@ -36,8 +36,9 @@ export function linkProps(href: string): Record<string, string> {
 export type OutlineItem = { id: string; text: string; children: OutlineItem[] };
 
 export function renderArticle(article: Article) {
-  // Notion still references guide photos hosted on the original personal site.
+  // Keep guide links and photos local in previews and older Notion snapshots.
   const source = article.html.replaceAll('SYNCED/',page('synced/')).replaceAll('MEDIA/',page('guide/')).replaceAll('HOME#',page('#'))
+    .replaceAll('https://stcse.github.io/STCSE/',page())
     .replaceAll('https://shine-musc4t.github.io/STCSE/',page());
   const headings: OutlineItem[] = [];
   const parents: {level: number; chapter: number; item: OutlineItem}[] = [];

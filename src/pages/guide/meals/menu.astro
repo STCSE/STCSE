@@ -1,6 +1,6 @@
 ---
 import Site from '../../../layouts/Site.astro';
-import {articleUrl, page, linkProps, studentMenu} from '../../../data/guide';
+import {articleUrl, items, page, linkProps, studentMenu} from '../../../data/guide';
 import {menuSource} from '../../../../scripts/student-menu.mjs';
 
 const halls = [
@@ -14,7 +14,7 @@ const won = new Intl.NumberFormat('ko-KR');
     <nav class="breadcrumbs" aria-label="현재 위치">
       <a href={page('guide/')}>전체 가이드</a>
       <a href={page('guide/#life')}>대학 생활</a>
-      <a href={articleUrl('meals')}>학식 & 천원의 학식</a>
+      <a href={articleUrl('meals')}>{items.find(item => item.slug === 'meals')?.title ?? '학식 안내'}</a>
       <span aria-current="page">메뉴판</span>
     </nav>
     <div class="title-row">
