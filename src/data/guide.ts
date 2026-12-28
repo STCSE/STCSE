@@ -65,12 +65,12 @@ export function renderArticle(article: Article) {
       },
     },
   }).replace(/<h([123])(.*?)>([\s\S]*?)<\/h\1>/g, (_,level,attrs,body) => {
-    // Only simplify decorative emoji in heading text. Preserve numbered steps and source markup.
-    body = body.replace(/(^|>)([^<]+)/gu, (_: string, prefix: string, text: string) =>
+    // Keep the drinks guide's section icons in the article, but not in its outline.
+    const plainHeading = body.replace(/(^|>)([^<]+)/gu, (_: string, prefix: string, text: string) =>
       prefix + text.replace(/\p{Extended_Pictographic}[\uFE0F\u200D\p{Emoji_Modifier}]*/gu, '')
     );
     const id = 'section-' + (++headingCount);
-    const text = body.replace(/<[^>]*>/g,'').replaceAll('&amp;','&').trim();
+    const text = plainHeading.replace(/<[^>]*>/g,'').replaceAll('&amp;','&').trim();
     const rank = Number(level);
     while (parents.length && parents.at(-1)!.level >= rank) parents.pop();
     // Some consecutive chapters (e.g. study spaces 1. and 2.) use different Notion heading sizes.
@@ -83,7 +83,8 @@ export function renderArticle(article: Article) {
     (parents.at(-1)?.item.children ?? headings).push(item);
     parents.push({level: rank, chapter, item});
     const tag = 'h' + (rank + 1);
-    return `<${tag} id="${id}"${attrs}>${body}</${tag}>`;
+    const heading = article.slug === 'drinks' ? body : plainHeading;
+    return `<${tag} id="${id}"${attrs}>${heading}</${tag}>`;
   });
   return {html, headings, headingCount};
 }
