@@ -1,0 +1,75 @@
+<dialog id="image-viewer" aria-label="사진 크게 보기">
+  <form method="dialog">
+    <button type="submit" aria-label="사진 닫기" autofocus>×</button>
+  </form>
+  <img alt="" />
+</dialog>
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('#image-viewer')!;
+  const enlarged = viewer.querySelector('img')!;
+  let opener: HTMLAnchorElement | undefined;
+  let startedOnBackdrop = false;
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('main a[href]')) {
+    const image = link.querySelector('img');
+    if (!image || link.textContent?.trim() || link.href !== image.src || link.hasAttribute('download')) continue;
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+          event.ctrlKey || event.shiftKey || event.altKey || viewer.open) return;
+      event.preventDefault();
+      opener = link;
+      enlarged.alt = image.alt;
+      enlarged.src = link.href;
+      viewer.showModal();
+    });
+  }
+
+  viewer.addEventListener('pointerdown', event => {
+    startedOnBackdrop = event.target === viewer;
+  });
+  viewer.addEventListener('click', event => {
+    if (startedOnBackdrop && event.target === viewer) viewer.close();
+  });
+  viewer.addEventListener('close', () => {
+    enlarged.removeAttribute('src');
+    startedOnBackdrop = false;
+    opener?.focus({preventScroll: true});
+    opener = undefined;
+  });
+</script>
+<style>
+  dialog {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: 60px clamp(12px, 4vw, 48px) 24px;
+    background: transparent;
+  }
+  dialog[open] { display: grid; place-items: center; }
+  dialog::backdrop { background: rgb(10 14 26 / 92%); }
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100dvh - 84px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  form { position: absolute; top: 12px; right: clamp(12px, 4vw, 48px); margin: 0; }
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+  button:hover { background: var(--tint); }
+</style>
