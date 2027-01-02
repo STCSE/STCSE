@@ -21,12 +21,12 @@
       "visible": true
     },
     {
-      "id": "faq",
+      "id": "calendar",
       "width": "full",
       "visible": true
     },
     {
-      "id": "calendar",
+      "id": "faq",
       "width": "full",
       "visible": true
     },
@@ -76,13 +76,13 @@
       "visible": true
     },
     {
-      "id": "faq",
-      "visible": true
-    },
-    {
       "id": "calendar",
       "visible": true,
       "expanded": false
+    },
+    {
+      "id": "faq",
+      "visible": true
     },
     {
       "id": "events",
