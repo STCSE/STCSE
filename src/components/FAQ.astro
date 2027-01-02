@@ -52,7 +52,8 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
       if (event.defaultPrevented) return;
       event.preventDefault();
       const opening = !row.open || row.dataset.animating === 'closing';
-      const from = panel.getBoundingClientRect().height;
+      const from = row.open ? panel.getBoundingClientRect().height : 0;
+      const opacity = row.open ? getComputedStyle(panel).opacity : '0';
       stopAnimation(row);
       if (motionPreference.matches) {
         row.open = opening;
@@ -63,8 +64,8 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
       const to = opening ? answer.getBoundingClientRect().height : 0;
       row.dataset.animating = opening ? 'opening' : 'closing';
       const animation = panel.animate(
-        { height: [from + 'px', to + 'px'] },
-        { duration: 250, easing: 'cubic-bezier(.25,.8,.25,1)' },
+        { height: [from + 'px', to + 'px'], opacity: [opacity, opening ? '1' : '0'] },
+        { duration: opening ? 420 : 300, easing: 'cubic-bezier(.42,0,.25,1)', fill: 'both' },
       );
       animations.set(row, animation);
       animation.onfinish = () => {
@@ -132,7 +133,7 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   summary::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); justify-self: center; }
   details[open]:not([data-animating=closing]) summary::after { transform: rotate(225deg); }
   details[open] summary, summary:hover { color: var(--pressed); }
-  details[data-animating] .answer-panel { overflow: clip; }
+  details[data-animating] .answer-panel { overflow: hidden; }
   @media (prefers-reduced-motion: no-preference) {
     summary::after { transition: transform 250ms; }
   }
