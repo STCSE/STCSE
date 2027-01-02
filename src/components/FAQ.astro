@@ -18,21 +18,24 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
       <button type="button" aria-pressed="false" data-topic={category}>{category}</button>
     )}
   </div>
-  {faq.map(item => (
-    <details id={item.id} data-topic={item.category} hidden={preview && !picks.includes(item)}>
-      <summary><span aria-hidden="true">Q</span>{item.question}</summary>
-      <div class="answer-panel">
-        <div class="answer" set:html={renderArticle({slug:'faq', html:item.html}).html} />
-      </div>
-    </details>
-  ))}
+  <div class="faq-list">
+    {faq.map(item => (
+      <details id={item.id} data-topic={item.category} hidden={preview && !picks.includes(item)}>
+        <summary><span class="marker" aria-hidden="true">Q</span>{item.question}</summary>
+        <div class="answer-panel">
+          <span class="marker" aria-hidden="true">A</span>
+          <div class="answer" set:html={renderArticle({slug:'faq', html:item.html}).html} />
+        </div>
+      </details>
+    ))}
+  </div>
 </section>
 <script>
   const faq = document.querySelector<HTMLElement>('.faq')!;
   const preview = faq.classList.contains('preview');
   const filters = faq.querySelector<HTMLElement>('.faq-filters')!;
   const buttons = filters.querySelectorAll('button');
-  const rows = Array.from(faq.querySelectorAll<HTMLDetailsElement>(':scope > details'));
+  const rows = Array.from(faq.querySelectorAll<HTMLDetailsElement>('.faq-list > details'));
   const initial = rows.filter(row => !row.hidden);
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const animations = new Map<HTMLDetailsElement, Animation>();
@@ -46,7 +49,7 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   rows.forEach(row => {
     const summary = row.querySelector('summary')!;
     const panel = row.querySelector<HTMLElement>('.answer-panel')!;
-    const answer = panel.firstElementChild!;
+    const answer = panel.querySelector<HTMLElement>('.answer')!;
 
     summary.addEventListener('click', event => {
       if (event.defaultPrevented) return;
@@ -109,13 +112,18 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
     reveal();
     faq.addEventListener('toggle', event => {
       const row = event.target;
-      if (row instanceof HTMLDetailsElement && !row.open && location.hash === '#' + row.id)
+      if (row instanceof HTMLDetailsElement && !row.hidden && !row.open && location.hash === '#' + row.id)
         history.replaceState(null, '', location.pathname + location.search);
     }, true);
   }
 </script>
 <style>
-  .faq { width: 100%; }
+  .faq {
+    --faq-inset: clamp(14px, 2.2vw, 28px);
+    --marker-size: 28px;
+    --marker-gap: clamp(8px, 1.35vw, 16px);
+  }
+  .faq-list { display: grid; gap: 10px; min-width: 0; }
   header a { color: var(--pressed); font-size: .95rem; font-weight: 650; padding-block: 8px; }
   header a:hover { text-decoration: underline; }
   .faq-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 26px; }
@@ -123,31 +131,78 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   button { font-size: .94rem; font-weight: 640; padding: 9px 16px; min-height: 42px; border-radius: 24px; color: var(--subtle); background: var(--wash); }
   button:hover { color: var(--pressed); background: var(--tint); }
   button[aria-pressed=true] { background: var(--accent); color: white; }
-  .faq:not(.preview) details { background: white; padding-inline: clamp(14px,3vw,32px); }
-  .faq:not(.preview) details:first-of-type { border-top: 2px solid var(--ink); }
-  details { border-bottom: 1px solid var(--line); scroll-margin-top: 24px; }
-  summary { display: grid; grid-template-columns: 1.25em 1fr 1em; gap: .7em; align-items: baseline; list-style: none; padding: 18px 4px; font-weight: 660; font-size: clamp(1rem,1.5vw,1.13rem); }
+  details { border: 1px solid var(--line); border-radius: 14px; background: var(--paper); scroll-margin-top: 24px; }
+  details[open] { border-color: #cdd6fa; }
+  summary {
+    display: grid;
+    grid-template-columns: var(--marker-size) minmax(0, 1fr) 1em;
+    gap: var(--marker-gap);
+    align-items: center;
+    list-style: none;
+    padding: 15px var(--faq-inset);
+    border-radius: inherit;
+    font-weight: 660;
+    font-size: clamp(1rem,1.5vw,1.13rem);
+  }
+  summary:focus-visible { outline-offset: -3px; }
   summary::-webkit-details-marker { display: none; }
-  summary span { color: var(--accent); font-weight: 780; }
+  .marker {
+    display: grid;
+    place-items: center;
+    width: var(--marker-size);
+    height: var(--marker-size);
+    border-radius: 8px;
+    background: var(--tint);
+    color: var(--pressed);
+    font-size: .85rem;
+    font-weight: 780;
+  }
   summary::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); justify-self: center; }
   details[open]:not([data-animating=closing]) summary::after { transform: rotate(225deg); }
   details[open] summary, summary:hover { color: var(--pressed); }
   details[data-animating] .answer-panel { overflow: hidden; }
-  .answer-panel { position: relative; padding-inline: 2.4rem 12px; }
-  .answer-panel::before { content: ''; position: absolute; inset: 0 12px auto 2.4rem; border-top: 1px solid var(--line); }
+  .answer-panel {
+    position: relative;
+    padding-inline: calc(var(--faq-inset) + var(--marker-size) + var(--marker-gap)) var(--faq-inset);
+    background: var(--tint);
+    border-radius: 0 0 13px 13px;
+  }
+  .answer-panel::before { content: ''; position: absolute; inset: 0 0 auto; border-top: 1px solid #dce3fa; }
+  .answer-panel > .marker { position: absolute; top: 17px; left: var(--faq-inset); background: var(--pressed); color: white; }
   @media (prefers-reduced-motion: no-preference) {
     summary::after { transition: transform 250ms; }
   }
-  .answer { line-height: 1.75; max-width: 84ch; padding-block: 14px 22px; word-break: keep-all; overflow-wrap: anywhere; }
-  .answer :global(p + p) { margin-top: .8em; }
+  .answer { line-height: 1.75; max-width: 84ch; padding-block: 17px 22px; word-break: keep-all; overflow-wrap: anywhere; }
+  .answer :global(p:first-child) { font-weight: 690; }
+  .answer :global(p + p) { margin-top: .75em; }
   .answer :global(a) { color: var(--pressed); text-decoration: underline; font-weight: 620; }
+  @media (min-width: 900px) {
+    .faq:not(.preview):has(.faq-filters:not([hidden])) {
+      display: grid;
+      grid-template-columns: clamp(180px, 19%, 224px) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--gap);
+    }
+    .faq:not(.preview) .faq-filters {
+      position: sticky;
+      top: 24px;
+      display: grid;
+      margin: 0;
+      padding: 8px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .faq:not(.preview) button { background: transparent; border-radius: var(--control); text-align: start; }
+    .faq:not(.preview) button:hover { background: var(--wash); }
+    .faq:not(.preview) button[aria-pressed=true] { color: var(--pressed); background: var(--tint); font-weight: 740; }
+  }
   @media (max-width: 670px) {
     .faq-filters { gap: 5px; }
     button { font-size: .86rem; padding: 8px 12px; min-height: 40px; }
     header a { font-size: .86rem; }
-    summary { padding: 15px 0; column-gap: .4em; }
-    .answer-panel { padding-inline: 1.65rem 0; }
-    .answer-panel::before { inset-inline: 1.65rem 0; }
-    .answer { font-size: .95rem; padding-block: 12px 18px; }
+    summary { padding-block: 12px; }
+    .answer-panel > .marker { top: 14px; }
+    .answer { font-size: .95rem; padding-block: 14px 18px; }
   }
 </style>
