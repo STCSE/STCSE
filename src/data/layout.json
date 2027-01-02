@@ -21,6 +21,11 @@
       "visible": true
     },
     {
+      "id": "faq",
+      "width": "full",
+      "visible": true
+    },
+    {
       "id": "calendar",
       "width": "full",
       "visible": true
@@ -68,6 +73,10 @@
     },
     {
       "id": "registration",
+      "visible": true
+    },
+    {
+      "id": "faq",
       "visible": true
     },
     {

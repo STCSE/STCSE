@@ -1,0 +1,100 @@
+---
+import { faq, page, renderArticle } from '../data/guide';
+
+interface Props { preview?: boolean }
+const { preview = false } = Astro.props;
+const categories = [...new Set(faq.map(item => item.category))];
+const featured = faq.filter(item => item.featured);
+const picks = (featured.length ? featured : faq).slice(0, 5);
+---
+<section class:list={['faq', {preview}]} aria-label="자주 묻는 질문">
+  {preview && <header class="calendar-heading">
+    <h2>자주 묻는 질문</h2>
+    <a href={page('faq/')}>전체 {faq.length}개 보기 <span aria-hidden="true">→</span></a>
+  </header>}
+  <div class="faq-filters" role="group" aria-label="질문 분류" hidden>
+    <button type="button" aria-pressed="true" data-topic="">{preview ? '주요 질문' : '전체'}</button>
+    {categories.map(category =>
+      <button type="button" aria-pressed="false" data-topic={category}>{category}</button>
+    )}
+  </div>
+  {faq.map(item => (
+    <details id={item.id} data-topic={item.category} hidden={preview && !picks.includes(item)}>
+      <summary><span aria-hidden="true">Q</span>{item.question}</summary>
+      <div class="answer" set:html={renderArticle({slug:'faq', html:item.html}).html} />
+    </details>
+  ))}
+</section>
+<script>
+  const faq = document.querySelector<HTMLElement>('.faq')!;
+  const preview = faq.classList.contains('preview');
+  const filters = faq.querySelector<HTMLElement>('.faq-filters')!;
+  const buttons = filters.querySelectorAll('button');
+  const rows = Array.from(faq.querySelectorAll<HTMLDetailsElement>(':scope > details'));
+  const initial = rows.filter(row => !row.hidden);
+
+  function select(button: HTMLButtonElement) {
+    const topic = button.dataset.topic;
+    const matches = topic ? rows.filter(row => row.dataset.topic === topic) : initial;
+    const visible = preview ? matches.slice(0, 5) : matches;
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    rows.forEach(row => {
+      row.hidden = !visible.includes(row);
+      if (row.hidden) row.open = false;
+    });
+  }
+
+  filters.hidden = false;
+  buttons.forEach(button => button.addEventListener('click', () => {
+    select(button);
+    if (!preview && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  }));
+
+  // A search result can point into a currently hidden category on this same page.
+  if (!preview) {
+    function reveal() {
+      const target = rows.find(row => '#' + row.id === location.hash);
+      if (!target) return;
+      if (target.hidden) select(buttons[0]);
+      target.open = true;
+      target.scrollIntoView({block: 'start'});
+    }
+    window.addEventListener('hashchange', reveal);
+    reveal();
+    faq.addEventListener('toggle', event => {
+      const row = event.target;
+      if (row instanceof HTMLDetailsElement && !row.open && location.hash === '#' + row.id)
+        history.replaceState(null, '', location.pathname + location.search);
+    }, true);
+  }
+</script>
+<style>
+  .faq { max-width: 900px; margin: auto; }
+  .preview { max-width: none; }
+  header a { color: var(--pressed); font-size: .95rem; font-weight: 650; padding-block: 8px; }
+  header a:hover { text-decoration: underline; }
+  .faq-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 26px; }
+  .preview .faq-filters { justify-content: start; margin: 18px 0 12px; }
+  button { font-size: .94rem; font-weight: 640; padding: 9px 16px; min-height: 42px; border-radius: 24px; color: var(--subtle); background: var(--wash); }
+  button:hover { color: var(--pressed); background: var(--tint); }
+  button[aria-pressed=true] { background: var(--accent); color: white; }
+  .faq:not(.preview) details { background: white; padding-inline: clamp(14px,3vw,32px); }
+  .faq:not(.preview) details:first-of-type { border-top: 2px solid var(--ink); }
+  details { border-bottom: 1px solid var(--line); scroll-margin-top: 24px; }
+  summary { display: grid; grid-template-columns: 1.25em 1fr 1em; gap: .7em; align-items: baseline; list-style: none; padding: 18px 4px; font-weight: 660; font-size: clamp(1rem,1.5vw,1.13rem); }
+  summary::-webkit-details-marker { display: none; }
+  summary span { color: var(--accent); font-weight: 780; }
+  summary::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); justify-self: center; }
+  details[open] summary::after { transform: rotate(225deg); }
+  details[open] summary, summary:hover { color: var(--pressed); }
+  .answer { line-height: 1.8; max-width: 78ch; padding: 0 12px 22px 2.4em; }
+  .answer :global(p + p) { margin-top: .7em; }
+  .answer :global(a) { color: var(--pressed); text-decoration: underline; font-weight: 620; }
+  @media (max-width: 670px) {
+    .faq-filters { gap: 5px; }
+    button { font-size: .86rem; padding: 8px 12px; min-height: 40px; }
+    header a { font-size: .86rem; }
+    summary { padding: 15px 0; column-gap: .4em; }
+    .answer { font-size: .95rem; padding: 0 0 18px 1.7em; }
+  }
+</style>

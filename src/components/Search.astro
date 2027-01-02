@@ -1,5 +1,5 @@
 ---
-import {articleUrl, items, guide, linkProps, menuUrl} from '../data/guide';
+import {faq, page, articleUrl, items, guide, linkProps, menuUrl} from '../data/guide';
 import {groups} from '../data/layout.mjs';
 const entries = [
   ...items.map(({title, slug, group}) => ({
@@ -8,7 +8,11 @@ const entries = [
   {title: '학식 메뉴판', href: menuUrl, category: '학생회관 · 1학 / 2학'},
   ...[guide.school, guide.council].flatMap(group => group.links.filter(link => link.url).map(link => ({
     title: link.label, href: link.url, category: group.title,
-  })))
+  }))),
+  {title: '자주 묻는 질문', href: page('faq/'), category: 'FAQ'},
+  ...faq.map(({id, question, category}) => ({
+    title: question, href: page('faq/#' + id), category: 'FAQ · ' + category,
+  }))
 ];
 ---
 <button class="search-open" aria-label="가이드 검색" aria-haspopup="dialog" aria-controls="search">
@@ -17,11 +21,11 @@ const entries = [
 <dialog id="search" aria-label="가이드 검색">
   <form method="dialog">
     <span class="loupe" aria-hidden="true"></span>
-    <input type="search" placeholder="가이드 제목이나 바로가기 검색" aria-label="검색어" autofocus autocomplete="off" />
+    <input type="search" placeholder="가이드, FAQ, 바로가기 검색" aria-label="검색어" autofocus autocomplete="off" />
     <button>닫기</button>
   </form>
   <div class="results">
-    <p role="status" hidden>일치하는 제목이 없어요. 더 짧은 단어로 검색해 보세요.</p>
+    <p role="status" hidden>일치하는 결과가 없어요. 더 짧은 단어로 검색해 보세요.</p>
     {entries.map(entry => <a {...linkProps(entry.href)}>
       <span>{entry.title}</span><small>{entry.category}</small>
     </a>)}

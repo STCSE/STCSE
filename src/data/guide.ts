@@ -1,15 +1,17 @@
 import fallback from './fallback.json';
 import archive from './archive.json';
+import savedFaq from './faq.json';
 import savedMenu from './menu.json';
 import {menuSource} from '../../scripts/student-menu.mjs';
 import sanitize from 'sanitize-html';
 
-type Guide = typeof fallback & { menu?: typeof savedMenu };
+type Guide = typeof fallback & { menu?: typeof savedMenu; faq?: typeof savedFaq };
 type Archive = typeof archive;
 export type Article = Archive['items'][number];
 const snapshots = import.meta.glob<{default: Guide}>('./notion.generated.json', {eager: true});
 const collections = import.meta.glob<{default: Archive}>('./archive.generated.json', {eager: true});
 export const guide: Guide = snapshots['./notion.generated.json']?.default ?? fallback;
+export const faq = guide.faq ?? savedFaq;
 export const studentMenu = guide.menu ?? savedMenu;
 export const {items, dates} = collections['./archive.generated.json']?.default ?? archive;
 export const registrationUrl = 'https://for-s.seoultech.ac.kr/view/login.jsp';
@@ -35,7 +37,7 @@ export function linkProps(href: string): Record<string, string> {
 
 export type OutlineItem = { id: string; text: string; children: OutlineItem[] };
 
-export function renderArticle(article: Article) {
+export function renderArticle(article: Pick<Article, 'slug' | 'html'>) {
   // Keep guide links and photos local in previews and older Notion snapshots.
   const source = article.html.replaceAll('SYNCED/',page('synced/')).replaceAll('MEDIA/',page('guide/')).replaceAll('HOME#',page('#'))
     .replaceAll('https://stcse.github.io/STCSE/',page())

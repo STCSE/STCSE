@@ -157,12 +157,12 @@ body:has(dialog[open]) { overflow: hidden; }
   .directory .link-list li:last-child { border-bottom: 0; }
 
   /* Full-width bands separate sections from the fine rules between list items. */
-  [data-section=home] .widget + .widget:has(.directory,.calendar,.gallery)::before,
+  [data-section=home] .widget + .widget:has(.directory,.faq,.calendar,.gallery)::before,
   .calendar .highlight::before {
     content: ''; display: block; height: 8px; background: var(--wash);
     margin-inline: calc(-1 * var(--gutter)); margin-bottom: 2px;
   }
-  [data-section=home] .widget + .widget:has(.calendar,.gallery)::before { margin-bottom: 26px; }
+  [data-section=home] .widget + .widget:has(.faq,.calendar,.gallery)::before { margin-bottom: 26px; }
   [data-section=home] .widget:has(.directory) + .widget:has(.directory)::before { display: none; }
   [data-section=home] .widget:has(.highlight:not([hidden])) + .widget:has(.gallery) { margin-top: 2px; }
 

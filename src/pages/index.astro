@@ -2,6 +2,7 @@
 import Site from '../layouts/Site.astro';
 import Topics from '../components/Topics.astro';
 import LinkCard from '../components/LinkCard.astro';
+import FAQ from '../components/FAQ.astro';
 import Calendar from '../components/Calendar.astro';
 import Gallery from '../components/Gallery.astro';
 import {guide, page} from '../data/guide';
@@ -56,6 +57,7 @@ const {registration} = guide;
           </a>
         )}
         {(id === 'school' || id === 'council') && <LinkCard group={id} expanded={expanded} />}
+        {id === 'faq' && <FAQ preview />}
         {id === 'calendar' && <Calendar expanded={expanded} />}
         {Object.hasOwn(groups,id) && <Gallery group={id as keyof typeof groups} />}
         {id === 'history' && <p class="guide-credit">{

@@ -1,4 +1,5 @@
 import { readFile, writeFile, rename } from 'node:fs/promises';
+import { readFaq, dateLabel } from './faq.mjs';
 import { fillCallouts } from './callouts.mjs';
 import { readStudentMenu } from './student-menu.mjs';
 
@@ -6,6 +7,7 @@ const fallback = JSON.parse(await readFile(new URL('../src/data/fallback.json', 
 const destination = new URL('../src/data/notion.generated.json', import.meta.url);
 const token = process.env.NOTION_TOKEN?.trim();
 const homeId = process.env.NOTION_HOME_ID || '0eb77be7-ed3e-8288-bed3-81ce16a17391';
+const faqId = '44977be7-ed3e-8192-97f0-e6b8b9abe2da';
 const courseId = process.env.NOTION_REGISTRATION_ID || '9f877be7-ed3e-83c6-86f1-81355ad72559';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -132,9 +134,10 @@ async function rows(id) {
   return result;
 }
 
-function rich(spans = []) {
+function rich(spans = [], formatDates = false) {
   return spans.map(span => {
-    let result = escape(span.plain_text ?? '').replaceAll('\n','<br>');
+    const date = formatDates ? span.mention?.date : undefined;
+    let result = escape((date && dateLabel(date)) ?? span.plain_text ?? '').replaceAll('\n','<br>');
     const a = span.annotations ?? {};
     for (const [field, tag] of Object.entries({bold:'b',italic:'i',underline:'u',strikethrough:'s',code:'code'})) {
       if (a[field]) result = '<'+tag+'>'+result+'</'+tag+'>';
@@ -169,15 +172,15 @@ async function media(data, name) {
   return 'SYNCED/'+name+'.webp';
 }
 
-async function render(blocks) {
+async function render(blocks, formatDates = false) {
   let html = '';
   let list = '';
   for (const block of blocks) {
     const data = blockData(block);
     const type = block.type;
-    const value = rich(data.rich_text);
+    const value = rich(data.rich_text, formatDates);
     const attr = color(data.color);
-    const content = await render(block.children);
+    const content = await render(block.children, formatDates);
     const tag = {bulleted_list_item:'ul',numbered_list_item:'ol'}[type] ?? '';
     if (tag !== list) {
       if (list) html += '</'+list+'>';
@@ -278,7 +281,9 @@ async function sync() {
   const body = flatten(welcome.children).map(text).filter(s=>s && tidyTitle(s)!=='인사말').join('\n\n');
   if (!body) throw new Error('인사말이 비어 있어요.');
   const [archive, menu] = await Promise.all([readArchive(), readStudentMenu()]);
+  const faq = await readFaq(await children(faqId), text, blocks => render(blocks, true));
   const output = {
+    faq,
     menu,
     welcome: {title:pageTitle(homePage)||fallback.welcome.title,body},
     credit: homeCredit(top),

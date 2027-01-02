@@ -17,6 +17,7 @@ export const widgets = {
   school: '학교 링크',
   council: '학생회 링크',
   registration: '수강신청 안내',
+  faq: '자주 묻는 질문',
   calendar: '일정 한 눈에 보기',
   ...groups,
   history: '가이드북 하단 문구',
