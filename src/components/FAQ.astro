@@ -13,17 +13,18 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
     <a href={page('faq/')}>전체 {faq.length}개 보기 <span aria-hidden="true">→</span></a>
   </header>}
   <div class="faq-filters" role="group" aria-label="질문 분류" hidden>
+    {!preview && <input type="search" class="faq-search" aria-label="FAQ 검색" placeholder="질문이나 답변 검색" />}
     <button type="button" aria-pressed="true" data-topic="">{preview ? '주요 질문' : '전체'}</button>
     {categories.map(category =>
       <button type="button" aria-pressed="false" data-topic={category}>{category}</button>
     )}
   </div>
   <div class="faq-list">
+    {!preview && <p class="faq-empty" role="status" hidden>검색 결과가 없어요.</p>}
     {faq.map(item => (
       <details id={item.id} data-topic={item.category} hidden={preview && !picks.includes(item)}>
-        <summary><span class="marker" aria-hidden="true">Q</span>{item.question}</summary>
+        <summary>{item.question}</summary>
         <div class="answer-panel">
-          <span class="marker" aria-hidden="true">A</span>
           <div class="answer" set:html={renderArticle({slug:'faq', html:item.html}).html} />
         </div>
       </details>
@@ -35,10 +36,16 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   const preview = faq.classList.contains('preview');
   const filters = faq.querySelector<HTMLElement>('.faq-filters')!;
   const buttons = filters.querySelectorAll('button');
+  const search = filters.querySelector<HTMLInputElement>('.faq-search');
+  const empty = faq.querySelector<HTMLElement>('.faq-empty');
   const rows = Array.from(faq.querySelectorAll<HTMLDetailsElement>('.faq-list > details'));
   const initial = rows.filter(row => !row.hidden);
+  let selected = buttons[0];
+  let active: HTMLDetailsElement | null = null;
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const animations = new Map<HTMLDetailsElement, Animation>();
+  const normalize = (value: string) => value.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const searchable = new Map(rows.map(row => [row, normalize(row.textContent ?? '')]));
 
   function stopAnimation(row: HTMLDetailsElement) {
     animations.get(row)?.cancel();
@@ -46,64 +53,86 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
     delete row.dataset.animating;
   }
 
-  rows.forEach(row => {
-    const summary = row.querySelector('summary')!;
+  function animateRow(row: HTMLDetailsElement, opening: boolean) {
     const panel = row.querySelector<HTMLElement>('.answer-panel')!;
     const answer = panel.querySelector<HTMLElement>('.answer')!;
+    const from = row.open ? panel.getBoundingClientRect().height : 0;
+    const opacity = row.open ? getComputedStyle(panel).opacity : '0';
+    stopAnimation(row);
+    if (motionPreference.matches) {
+      row.open = opening;
+      return;
+    }
 
-    summary.addEventListener('click', event => {
+    row.open = true;
+    const to = opening ? answer.getBoundingClientRect().height : 0;
+    row.dataset.animating = opening ? 'opening' : 'closing';
+    const animation = panel.animate(
+      { height: [from + 'px', to + 'px'], opacity: [opacity, opening ? '1' : '0'] },
+      { duration: opening ? 420 : 300, easing: 'cubic-bezier(.42,0,.25,1)', fill: 'both' },
+    );
+    animations.set(row, animation);
+    animation.onfinish = () => {
+      row.open = opening;
+      stopAnimation(row);
+    };
+  }
+
+  function setActive(row: HTMLDetailsElement | null) {
+    if (active && active !== row) animateRow(active, false);
+    active = row;
+  }
+
+  rows.forEach(row => {
+    row.querySelector('summary')!.addEventListener('click', event => {
       if (event.defaultPrevented) return;
       event.preventDefault();
-      const opening = !row.open || row.dataset.animating === 'closing';
-      const from = row.open ? panel.getBoundingClientRect().height : 0;
-      const opacity = row.open ? getComputedStyle(panel).opacity : '0';
-      stopAnimation(row);
-      if (motionPreference.matches) {
-        row.open = opening;
+      if (active === row) {
+        setActive(null);
         return;
       }
-
-      row.open = true;
-      const to = opening ? answer.getBoundingClientRect().height : 0;
-      row.dataset.animating = opening ? 'opening' : 'closing';
-      const animation = panel.animate(
-        { height: [from + 'px', to + 'px'], opacity: [opacity, opening ? '1' : '0'] },
-        { duration: opening ? 420 : 300, easing: 'cubic-bezier(.42,0,.25,1)', fill: 'both' },
-      );
-      animations.set(row, animation);
-      animation.onfinish = () => {
-        row.open = opening;
-        stopAnimation(row);
-      };
+      setActive(row);
+      animateRow(row, true);
     });
   });
 
-  function select(button: HTMLButtonElement) {
-    const topic = button.dataset.topic;
-    const matches = topic ? rows.filter(row => row.dataset.topic === topic) : initial;
+  function filterRows() {
+    const topic = selected.dataset.topic;
+    const terms = normalize(search?.value ?? '').split(' ').filter(Boolean);
+    const category = topic ? rows.filter(row => row.dataset.topic === topic) : initial;
+    const matches = category.filter(row => terms.every(term => searchable.get(row)!.includes(term)));
     const visible = preview ? matches.slice(0, 5) : matches;
-    buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+    if (empty) empty.hidden = matches.length > 0;
     rows.forEach(row => {
       row.hidden = !visible.includes(row);
       if (row.hidden) {
         stopAnimation(row);
         row.open = false;
+        if (active === row) active = null;
       }
     });
   }
 
   filters.hidden = false;
   buttons.forEach(button => button.addEventListener('click', () => {
-    select(button);
+    selected = button;
+    filterRows();
     if (!preview && location.hash) history.replaceState(null, '', location.pathname + location.search);
   }));
+  search?.addEventListener('input', filterRows);
 
   // A search result can point into a currently hidden category on this same page.
   if (!preview) {
     function reveal() {
       const target = rows.find(row => '#' + row.id === location.hash);
       if (!target) return;
-      if (target.hidden) select(buttons[0]);
+      if (target.hidden) {
+        selected = buttons[0];
+        if (search) search.value = '';
+        filterRows();
+      }
+      setActive(target);
       stopAnimation(target);
       target.open = true;
       target.scrollIntoView({block: 'start'});
@@ -118,15 +147,22 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   }
 </script>
 <style>
-  .faq {
-    --faq-inset: clamp(14px, 2.2vw, 28px);
-    --marker-size: 28px;
-    --marker-gap: clamp(8px, 1.35vw, 16px);
-  }
+  .faq { --faq-inset: clamp(14px, 2.2vw, 28px); }
   .faq-list { display: grid; gap: 10px; min-width: 0; }
   header a { color: var(--pressed); font-size: .95rem; font-weight: 650; padding-block: 8px; }
   header a:hover { text-decoration: underline; }
   .faq-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 26px; }
+  .faq-search {
+    flex: 1 0 100%;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--control);
+    background: var(--paper);
+  }
+  .faq-empty { padding: 18px var(--faq-inset); color: var(--subtle); }
   .preview .faq-filters { margin: 18px 0 12px; }
   button { font-size: .94rem; font-weight: 640; padding: 9px 16px; min-height: 42px; border-radius: 24px; color: var(--subtle); background: var(--wash); }
   button:hover { color: var(--pressed); background: var(--tint); }
@@ -135,40 +171,29 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   details[open] { border-color: #cdd6fa; }
   summary {
     display: grid;
-    grid-template-columns: var(--marker-size) minmax(0, 1fr) 1em;
-    gap: var(--marker-gap);
+    grid-template-columns: minmax(0, 1fr) 1em;
+    gap: 12px;
     align-items: center;
     list-style: none;
     padding: 15px var(--faq-inset);
+    min-height: 54px;
     border-radius: inherit;
     font-weight: 660;
     font-size: clamp(1rem,1.5vw,1.13rem);
   }
   summary:focus-visible { outline-offset: -3px; }
   summary::-webkit-details-marker { display: none; }
-  .marker {
-    display: grid;
-    place-items: center;
-    width: var(--marker-size);
-    height: var(--marker-size);
-    border-radius: 8px;
-    background: var(--tint);
-    color: var(--pressed);
-    font-size: .85rem;
-    font-weight: 780;
-  }
   summary::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); justify-self: center; }
   details[open]:not([data-animating=closing]) summary::after { transform: rotate(225deg); }
   details[open] summary, summary:hover { color: var(--pressed); }
   details[data-animating] .answer-panel { overflow: hidden; }
   .answer-panel {
     position: relative;
-    padding-inline: calc(var(--faq-inset) + var(--marker-size) + var(--marker-gap)) var(--faq-inset);
+    padding-inline: var(--faq-inset);
     background: var(--tint);
     border-radius: 0 0 13px 13px;
   }
   .answer-panel::before { content: ''; position: absolute; inset: 0 0 auto; border-top: 1px solid #dce3fa; }
-  .answer-panel > .marker { position: absolute; top: 17px; left: var(--faq-inset); background: var(--pressed); color: white; }
   @media (prefers-reduced-motion: no-preference) {
     summary::after { transition: transform 250ms; }
   }
@@ -202,7 +227,6 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
     button { font-size: .86rem; padding: 8px 12px; min-height: 40px; }
     header a { font-size: .86rem; }
     summary { padding-block: 12px; }
-    .answer-panel > .marker { top: 14px; }
     .answer { font-size: .95rem; padding-block: 14px 18px; }
   }
 </style>
