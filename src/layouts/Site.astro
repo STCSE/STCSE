@@ -25,6 +25,13 @@ const navigation = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {active === 'home' && <script is:inline>
+      const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+      const fromThisSite = document.referrer && new URL(document.referrer).origin === location.origin;
+      if (navigationType === 'reload' || (navigationType !== 'back_forward' && !fromThisSite)) {
+        document.documentElement.classList.add('home-intro');
+      }
+    </script>}
     <meta name="description" content={description} />
     {active !== 'admin' && <>
       <link rel="canonical" href={canonical.href} />
