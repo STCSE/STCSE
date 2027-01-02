@@ -298,6 +298,9 @@ body {
 .filters { max-width:735px; border-radius:14px; padding:5px; }
 .filters a { min-height:44px; border-radius:10px; scroll-margin-top:320px; }
 .filters a[aria-current=true] { color:white; background:var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .filters a { transition: color 180ms ease, background-color 180ms ease; }
+}
 .chapter-art { width:100%; display:block; aspect-ratio:2.3; object-fit:cover; border-radius:16px; margin-bottom:24px; background:var(--wash); }
 .events .chapter-art { object-position:50% 33%; }
 .tips .chapter-art { object-position:50% 75%; }

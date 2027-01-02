@@ -21,15 +21,55 @@ if (calendar) sections.unshift({id:'calendar', title:'학사 일정', icon:'M5 5
   </a>)}
 </nav>
 <script>
-  const filters = document.querySelectorAll<HTMLAnchorElement>('.filters a');
-  if (filters.length) {
-    const chapters = document.querySelectorAll<HTMLElement>('.collection .widget');
-    function update() {
-      const current = Array.from(filters).find(link=>link.hash===location.hash) ?? filters[0];
-      filters.forEach(link=>link.setAttribute('aria-current',String(link===current)));
-      chapters.forEach(section=>{section.hidden = current.id!=='all' && !section.querySelector('.'+current.id)});
+  const filters = Array.from(document.querySelectorAll<HTMLAnchorElement>('.filters a'));
+  const list = document.querySelector<HTMLElement>('.collection');
+  if (filters.length && list) {
+    const collection = list;
+    const chapters = collection.querySelectorAll<HTMLElement>('.widget');
+    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+    let rendered = filters[0];
+    let animation: Animation | undefined;
+
+    function show(current: HTMLAnchorElement) {
+      rendered = current;
+      chapters.forEach(section => {
+        section.hidden = current.id !== 'all' && !section.querySelector('.' + current.id);
+      });
     }
-    window.addEventListener('hashchange',update);
-    update();
+
+    function update(animate: boolean) {
+      const current = filters.find(link => link.hash === location.hash) ?? filters[0];
+      filters.forEach(link => link.setAttribute('aria-current', String(link === current)));
+
+      const opacity = getComputedStyle(collection).opacity;
+      animation?.cancel();
+      animation = undefined;
+      if (!animate || motionPreference.matches || current === rendered) {
+        show(current);
+        return;
+      }
+
+      animation = collection.animate({opacity: [opacity, '0']}, {
+        duration: 110, easing: 'ease-in', fill: 'forwards',
+      });
+      animation.onfinish = () => {
+        show(current);
+        animation?.cancel();
+        animation = collection.animate({opacity: [0, 1], translate: ['0 8px', '0 0']}, {
+          duration: 240, easing: 'ease-out',
+        });
+      };
+    }
+
+    filters.forEach(link => link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      if (location.hash === link.hash) return;
+      history.pushState(null, '', link.href);
+      update(true);
+    }));
+    window.addEventListener('hashchange', () => update(true));
+    update(false);
   }
 </script>
