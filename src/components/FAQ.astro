@@ -21,7 +21,9 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   {faq.map(item => (
     <details id={item.id} data-topic={item.category} hidden={preview && !picks.includes(item)}>
       <summary><span aria-hidden="true">Q</span>{item.question}</summary>
-      <div class="answer" set:html={renderArticle({slug:'faq', html:item.html}).html} />
+      <div class="answer-panel">
+        <div class="answer" set:html={renderArticle({slug:'faq', html:item.html}).html} />
+      </div>
     </details>
   ))}
 </section>
@@ -32,6 +34,45 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   const buttons = filters.querySelectorAll('button');
   const rows = Array.from(faq.querySelectorAll<HTMLDetailsElement>(':scope > details'));
   const initial = rows.filter(row => !row.hidden);
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const animations = new Map<HTMLDetailsElement, Animation>();
+
+  function stopAnimation(row: HTMLDetailsElement) {
+    animations.get(row)?.cancel();
+    animations.delete(row);
+    delete row.dataset.animating;
+  }
+
+  rows.forEach(row => {
+    const summary = row.querySelector('summary')!;
+    const panel = row.querySelector<HTMLElement>('.answer-panel')!;
+    const answer = panel.firstElementChild!;
+
+    summary.addEventListener('click', event => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      const opening = !row.open || row.dataset.animating === 'closing';
+      const from = panel.getBoundingClientRect().height;
+      stopAnimation(row);
+      if (motionPreference.matches) {
+        row.open = opening;
+        return;
+      }
+
+      row.open = true;
+      const to = opening ? answer.getBoundingClientRect().height : 0;
+      row.dataset.animating = opening ? 'opening' : 'closing';
+      const animation = panel.animate(
+        { height: [from + 'px', to + 'px'] },
+        { duration: 250, easing: 'cubic-bezier(.25,.8,.25,1)' },
+      );
+      animations.set(row, animation);
+      animation.onfinish = () => {
+        row.open = opening;
+        stopAnimation(row);
+      };
+    });
+  });
 
   function select(button: HTMLButtonElement) {
     const topic = button.dataset.topic;
@@ -40,7 +81,10 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
     buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     rows.forEach(row => {
       row.hidden = !visible.includes(row);
-      if (row.hidden) row.open = false;
+      if (row.hidden) {
+        stopAnimation(row);
+        row.open = false;
+      }
     });
   }
 
@@ -56,6 +100,7 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
       const target = rows.find(row => '#' + row.id === location.hash);
       if (!target) return;
       if (target.hidden) select(buttons[0]);
+      stopAnimation(target);
       target.open = true;
       target.scrollIntoView({block: 'start'});
     }
@@ -85,8 +130,12 @@ const picks = (featured.length ? featured : faq).slice(0, 5);
   summary::-webkit-details-marker { display: none; }
   summary span { color: var(--accent); font-weight: 780; }
   summary::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); justify-self: center; }
-  details[open] summary::after { transform: rotate(225deg); }
+  details[open]:not([data-animating=closing]) summary::after { transform: rotate(225deg); }
   details[open] summary, summary:hover { color: var(--pressed); }
+  details[data-animating] .answer-panel { overflow: clip; }
+  @media (prefers-reduced-motion: no-preference) {
+    summary::after { transition: transform 250ms; }
+  }
   .answer { line-height: 1.8; max-width: 78ch; padding: 0 12px 22px 2.4em; }
   .answer :global(p + p) { margin-top: .7em; }
   .answer :global(a) { color: var(--pressed); text-decoration: underline; font-weight: 620; }
