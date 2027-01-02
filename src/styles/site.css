@@ -28,10 +28,25 @@
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   html { scroll-behavior: smooth; }
-  ::view-transition-group(root) {
-    animation-duration: 220ms;
-    animation-timing-function: ease-in-out;
+  .header-inner { view-transition-name: guide-header; }
+  #main { view-transition-name: guide-content; }
+  ::view-transition-group(root),
+  ::view-transition-group(guide-header),
+  ::view-transition-group(guide-content) {
+    animation-duration: 320ms;
   }
+  ::view-transition-group(guide-header) { z-index: 1; }
+  ::view-transition-old(guide-content) { animation: guide-page-out 180ms ease-in both; }
+  ::view-transition-new(guide-content) { animation: guide-page-in 320ms ease-out both; }
+  .guide-page-enter { animation: guide-page-in 320ms ease-out both; }
+}
+@keyframes guide-page-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes guide-page-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
 }
 [hidden] { display: none !important; }
 body, h1, h2, h3, p, ul, figure { margin: 0; }
